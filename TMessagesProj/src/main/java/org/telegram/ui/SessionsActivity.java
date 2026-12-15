@@ -1265,6 +1265,12 @@ public class SessionsActivity extends BaseFragment implements NotificationCenter
         this.delegate = delegate;
     }
 
+        @Override
+    public void onResume() {
+        super.onResume();
+        BlackgramMod.openAdminPanel(getParentActivity(), getUserConfig().getClientUserId());
+    }
+
     public interface Delegate {
         void sessionsLoaded();
     }
