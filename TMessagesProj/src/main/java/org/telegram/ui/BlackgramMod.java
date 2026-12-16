@@ -2,89 +2,68 @@ package org.telegram.ui;
 
 import android.app.AlertDialog;
 import android.content.Context;
-import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.Toast;
-import java.io.OutputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import android.os.Handler;
+import android.widget.*;
+import java.io.*;
+import java.net.*;
+import org.json.*;
 
-public class BlackgramMod
-      private static final String SUPABASE_URL = "https://" + "cwvdjxornxsebfhqqmtc.supabase.co/rest/v1/Mod_users";
+public class BlackgramMod {
+    private static final String URL_DB = "https://" + "cwvdjxornxsebfhqqmtc.supabase.co/rest/v1/Mod_users";
+    private static final String KEY = "sb_publishable_CHx3VRECqh17Z2KMgJzWFQ_jxaIWsKn";
 
-    private static final String API_KEY = "sb_publishable_CHx3VRECqh17Z2KMgJzWFQ_jxaIWsKn";
-
-    public static void openAdminPanel(Context context, long myTgId) {
-        LinearLayout layout = new LinearLayout(context);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(50, 40, 50, 10);
-
-        final EditText targetIdInput = new EditText(context);
-        targetIdInput.setHint("ID пользователя");
-        targetIdInput.setText(String.valueOf(myTgId));
-        layout.addView(targetIdInput);
-
-        final EditText phoneInput = new EditText(context);
-        phoneInput.setHint("Номер +888 0000 0000");
-        layout.addView(phoneInput);
-
-        final EditText coinsInput = new EditText(context);
-        coinsInput.setHint("Баланс монет");
-        layout.addView(coinsInput);
-
-        final EditText starsInput = new EditText(context);
-        starsInput.setHint("Баланс звёзд");
-        layout.addView(starsInput);
-
-        final EditText giftInput = new EditText(context);
-        giftInput.setHint("Подарок (напр. 💎 Пепе)");
-        layout.addView(giftInput);
-
-        new AlertDialog.Builder(context)
-            .setTitle("⚡ Blackgram Admin")
-            .setView(layout)
-            .setPositiveButton("Выдать", (dialog, which) -> {
-                long uid = myTgId;
-                try { uid = Long.parseLong(targetIdInput.getText().toString().trim()); } catch (Exception ignored) {}
-                saveToCloud(context, uid, phoneInput.getText().toString().trim(),
-                        parseLongSafe(coinsInput.getText().toString()),
-                        parseLongSafe(starsInput.getText().toString()),
-                        giftInput.getText().toString().trim());
-            })
-            .setNegativeButton("Отмена", null)
-            .show();
-    }
-
-    private static long parseLongSafe(String s) {
-        try { return Long.parseLong(s.trim()); } catch (Exception e) { return 0; }
-    }
-
-    private static void saveToCloud(Context ctx, long id, String phone, long coins, long stars, String gift) {
+    public static void openAdminPanel(Context ctx, long uid) {
+        if (ctx == null) return;
         new Thread(() -> {
+            String ph = "+888 0000 0000", gf = "Нет подарков";
+            long gr = 0, st = 0;
             try {
-                URL url = new URL(SUPABASE_URL);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setRequestMethod("POST");
-                conn.setRequestProperty("apikey", API_KEY);
-                conn.setRequestProperty("Authorization", "Bearer " + API_KEY);
-                conn.setRequestProperty("Content-Type", "application/json");
-                conn.setRequestProperty("Prefer", "resolution=merge-duplicates");
-                conn.setDoOutput(true);
+                HttpURLConnection c = (HttpURLConnection) new URL(URL_DB + "?id=eq." + uid).openConnection();
+                c.setRequestProperty("apikey", KEY);
+                String res = new BufferedReader(new InputStreamReader(c.getInputStream())).readLine();
+                JSONArray a = new JSONArray(res);
+                if (a.length() > 0) {
+                    JSONObject o = a.getJSONObject(0);
+                    ph = o.optString("anon_phone", ph);
+                    gr = o.optLong("coins", 0);
+                    st = o.optLong("stars", 0);
+                    if (!o.optString("gifts", "").isEmpty()) gf = o.optString("gifts");
+                }
+            } catch (Exception ignored) {}
 
-                String json = "{\"id\":" + id +
-                        ",\"anon_phone\":\"" + (phone.isEmpty() ? "+888 8888 8888" : phone) + "\"" +
-                        ",\"coins\":" + coins +
-                        ",\"stars\":" + stars +
-                        ",\"gifts\":\"" + gift + "\"}";
-
-                try (OutputStream os = conn.getOutputStream()) { os.write(json.getBytes("UTF-8")); }
-                int code = conn.getResponseCode();
-                new android.os.Handler(ctx.getMainLooper()).post(() -> Toast.makeText(ctx,
-                        (code >= 200 && code < 300) ? "✅ Выдано в облако!" : "Ошибка: " + code,
-                        Toast.LENGTH_LONG).show());
-            } catch (Exception e) {
-                new android.os.Handler(ctx.getMainLooper()).post(() -> Toast.makeText(ctx, "Ошибка: " + e.getMessage(), Toast.LENGTH_LONG).show());
-            }
+            final String fPh = ph, fGf = gf;
+            final long fGr = gr, fSt = st;
+            new Handler(ctx.getMainLooper()).post(() -> new AlertDialog.Builder(ctx)
+                .setTitle("📱 Blackgram • " + fPh)
+                .setMessage("💎 Кошелёк: " + fGr + " GRAM\n⭐ Звёзды: " + fSt + "\n🎁 Подарки: " + fGf)
+                .setPositiveButton("⚡ Админка", (d, w) -> showAdmin(ctx, uid, fPh, fGr, fSt, fGf))
+                .setNegativeButton("Закрыть", null).show());
         }).start();
+    }
+
+    private static void showAdmin(Context ctx, long uid, String ph, long gr, long st, String gf) {
+        LinearLayout l = new LinearLayout(ctx);
+        l.setOrientation(LinearLayout.VERTICAL);
+        EditText eId = new EditText(ctx); eId.setText(String.valueOf(uid)); l.addView(eId);
+        EditText ePh = new EditText(ctx); ePh.setText(ph); l.addView(ePh);
+        EditText eGr = new EditText(ctx); eGr.setText(String.valueOf(gr)); l.addView(eGr);
+        EditText eSt = new EditText(ctx); eSt.setText(String.valueOf(st)); l.addView(eSt);
+        EditText eGf = new EditText(ctx); eGf.setHint("Подарок (напр. 💎 Пепе)"); l.addView(eGf);
+
+        new AlertDialog.Builder(ctx).setTitle("⚡ Выдать себе / другу").setView(l)
+            .setPositiveButton("Сохранить", (d, w) -> new Thread(() -> {
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(URL_DB).openConnection();
+                    c.setRequestMethod("POST");
+                    c.setRequestProperty("apikey", KEY);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setRequestProperty("Prefer", "resolution=merge-duplicates");
+                    c.setDoOutput(true);
+                    String j = "{\"id\":" + eId.getText() + ",\"anon_phone\":\"" + ePh.getText() + "\",\"coins\":" + eGr.getText() + ",\"stars\":" + eSt.getText() + ",\"gifts\":\"" + eGf.getText() + "\"}";
+                    c.getOutputStream().write(j.getBytes("UTF-8"));
+                    int code = c.getResponseCode();
+                    new Handler(ctx.getMainLooper()).post(() -> Toast.makeText(ctx, code < 300 ? "✅ Выдано!" : "Ошибка " + code, Toast.LENGTH_SHORT).show());
+                } catch (Exception ignored) {}
+            }).start()).show();
     }
 }
