@@ -20,12 +20,11 @@ jobs:
           APP_HASH: "e50e8ebf0a72e420312bc722ff4687be"
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          echo "APP_ID=$APP_ID" >> local.properties
-          echo "APP_HASH=$APP_HASH" >> local.properties
+          printf 'APP_ID = %s\nAPP_HASH = "%s"\n' "$APP_ID" "$APP_HASH" > API_KEYS
           sed -i 's/-XX:MaxPermSize=4096m//g' gradle.properties
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           chmod +x gradlew
-          ./gradlew assembleFossDebug -PAPP_ID=$APP_ID -PAPP_HASH=$APP_HASH > build.log 2>&1 || (tail -n 20 build.log | while read line; do echo "::error::$line"; done; exit 1)
+          ./gradlew assembleFossDebug > build.log 2>&1 || (tail -n 20 build.log | while read line; do echo "::error::$line"; done; exit 1)
 
       - uses: actions/upload-artifact@v4
         with:
