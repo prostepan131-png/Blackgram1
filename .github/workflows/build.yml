@@ -15,13 +15,19 @@ jobs:
           java-version: '21'
 
       - name: Setup SDK and Build
+        env:
+          APP_ID: 32618682
+          APP_HASH: "e50e8ebf0a72e420312bc722ff4687be"
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "APP_ID=$APP_ID" >> local.properties
+          echo "APP_HASH=$APP_HASH" >> local.properties
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           chmod +x gradlew
-          ./gradlew assembleFossDebug --stacktrace
+          ./gradlew assembleFossDebug -PAPP_ID=$APP_ID -PAPP_HASH=$APP_HASH
 
       - uses: actions/upload-artifact@v4
         with:
           name: Blackgram-Mod-APK
           path: TMessagesProj/build/outputs/apk/foss/debug/*.apk
+
