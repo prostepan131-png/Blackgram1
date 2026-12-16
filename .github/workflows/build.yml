@@ -24,10 +24,11 @@ jobs:
           echo "APP_HASH=$APP_HASH" >> local.properties
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           chmod +x gradlew
-          ./gradlew assembleFossDebug -PAPP_ID=$APP_ID -PAPP_HASH=$APP_HASH
+          ./gradlew assembleAfatDebug -PAPP_ID=$APP_ID -PAPP_HASH=$APP_HASH > build.log 2>&1 || (tail -n 35 build.log && exit 1)
 
       - uses: actions/upload-artifact@v4
         with:
           name: Blackgram-Mod-APK
-          path: TMessagesProj/build/outputs/apk/foss/debug/*.apk
+          path: TMessagesProj/build/outputs/apk/**/*.apk
+
 
